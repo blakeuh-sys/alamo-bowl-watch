@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#C8102E"/>
+  <rect x="36" y="36" width="440" height="440" rx="84" fill="#960C22" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="6"/>
+  <text x="256" y="218" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="112" fill="#FFFFFF">UH</text>
+  <text x="256" y="308" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="52" fill="#FDE68A">ALAMO</text>
+  <text x="256" y="372" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="40" fill="#FFFFFF" opacity="0.92">&lt;$175</text>
+</svg>

@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#C8102E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Alamo Bowl Watch" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>Alamo Bowl Ticket Watcher — Houston Cougars (Sec 233–235 & 300s Row 1)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            uh: {
+              red: '#C8102E',
+              dark: '#960C22',
+              tint: '#FDF2F4'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #C8102E;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #C8102E;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+    .sec-btn { transition: all 0.15s ease; }
+    @media (max-width: 640px) {
+      .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- Toast container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white px-4 py-3 text-sm font-medium shadow-xl border border-slate-700 transition-opacity duration-200"></div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-slate-900 to-[#590816] text-white border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-uh-red text-white tracking-wide uppercase">Manual Runner</span>
+          <span class="text-xs text-slate-300 font-medium">2026 Valero Alamo Bowl · Alamodome, San Antonio</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">#18 Houston vs. #17 Oregon</h1>
+        <p class="text-sm text-slate-300 mt-1">
+          Tue, Dec 29, 2026 · 8:00 PM CT (ESPN) · <span id="countdownText" class="text-white font-semibold"></span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="copyPromptBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/15 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          Copy Live Check Prompt
+        </button>
+        <button id="runCheckBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-uh-red hover:bg-uh-dark text-white text-sm font-bold shadow-lg shadow-red-950/40 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z"/></svg>
+          Run Check Session
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Dynamic Alert Banner -->
+    <section id="alertBanner" class="rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition-colors"></section>
+
+    <!-- KPI Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Target Cap</p>
+        <p id="kpiCap" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">&lt; $175</p>
+        <p class="text-xs text-slate-500 mt-0.5">per ticket (fees noted)</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Matching Alerts</p>
+        <p id="kpiMatches" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</p>
+        <p id="kpiMatchSub" class="text-xs text-slate-500 mt-0.5">in selected sections</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Lowest Target Price</p>
+        <p id="kpiLowestTarget" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">$267.75</p>
+        <p id="kpiLowestTargetSub" class="text-xs text-slate-500 mt-0.5">Sec 235 · Ticketmaster</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Last Manual Run</p>
+        <p id="kpiLastRun" class="text-lg font-bold text-slate-900 mt-1.5 leading-tight">Dec 22, 9:04 AM</p>
+        <p id="kpiSitesDone" class="text-xs text-slate-500 mt-1">3 / 6 sites live-verified</p>
+      </div>
+    </section>
+
+    <!-- Main 2-column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Watch Criteria + Seating Selector -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- Watch Criteria Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900">Watch Criteria</h2>
+            <button id="resetCriteriaBtn" type="button" class="text-xs font-semibold text-uh-red hover:underline">Reset defaults</button>
+          </div>
+
+          <!-- Max Price -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="maxPriceInput" class="text-sm font-semibold text-slate-700">Max price per ticket (strictly under)</label>
+              <div class="relative w-28">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm font-semibold">$</span>
+                <input id="maxPriceInput" type="number" min="40" max="1000" step="5" value="175" class="w-full pl-7 pr-2.5 py-1.5 text-sm font-bold text-right rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red tabular-nums" />
+              </div>
+            </div>
+            <input id="maxPriceSlider" type="range" min="50" max="600" step="5" value="175" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>$50</span><span>$175 default</span><span>$350</span><span>$600</span>
+            </div>
+          </div>
+
+          <!-- Min Quantity -->
+          <div>
+            <label for="minQtySelect" class="block text-sm font-semibold text-slate-700 mb-2">Minimum tickets together</label>
+            <div class="grid grid-cols-5 gap-1.5" id="qtyBtnGroup">
+              <button type="button" data-qty="0" class="qty-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">Any</button>
+              <button type="button" data-qty="1" class="qty-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">1+</button>
+              <button type="button" data-qty="2" class="qty-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">2+</button>
+              <button type="button" data-qty="3" class="qty-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">3+</button>
+              <button type="button" data-qty="4" class="qty-btn py-2 rounded-lg text-xs font-semibold border border-slate-200">4+</button>
+            </div>
+          </div>
+
+          <!-- Section Selector Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-semibold text-slate-700">Houston (West) Club 200 Sections</span>
+              <span id="selectedSecCount" class="text-xs font-medium text-slate-500">3 selected</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5 mb-3">
+              <button type="button" data-preset="midfield" class="preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-uh-tint text-uh-red border border-uh-red/25 hover:bg-red-100 transition">50-yd Line (233–235)</button>
+              <button type="button" data-preset="extended" class="preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">Wide Mid (231–237)</button>
+              <button type="button" data-preset="allwest" class="preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">All West Club (229–239)</button>
+            </div>
+
+            <!-- Interactive Sideline Orientation Strip -->
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+              <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                <span>South End</span>
+                <span class="text-uh-red">West Sideline · Houston Cougars</span>
+                <span>North End</span>
+              </div>
+              <div id="sectionGrid" class="grid grid-cols-11 gap-1"></div>
+              <div class="mt-2.5 rounded-lg bg-emerald-700/95 text-white px-2 py-1.5 flex items-center justify-between text-[10px] font-bold tracking-wider">
+                <span>10</span><span>20</span><span>30</span><span>40</span>
+                <span class="bg-white/20 px-1.5 py-0.5 rounded">50</span>
+                <span>40</span><span>30</span><span>20</span><span>10</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-2 text-center">Click any 200-level section (6 rows deep) to toggle it in your watch filter. East sideline (207–217) is Oregon.</p>
+            </div>
+          </div>
+
+          <!-- 300-Level Upper Midfield (Row 1 Only) -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="includeUpperToggle" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-uh-red focus:ring-uh-red" />
+                <span class="text-sm font-semibold text-slate-700">300-Level 50-Yard Line (West)</span>
+              </label>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-indigo-50 text-indigo-700 border border-indigo-200">Row 1 Only</span>
+            </div>
+            <div id="upperControlsWrap" class="space-y-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-upper-preset="exact337" class="upper-preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">Exact 50 (337)</button>
+                <button type="button" data-upper-preset="mid300" class="upper-preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition">50-yd Mid (336–338)</button>
+                <button type="button" data-upper-preset="wide300" class="upper-preset-btn px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition">335–339</button>
+              </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  <span>Upper West</span>
+                  <span class="text-indigo-700">337 = 50-Yard Line</span>
+                  <span>Row 1 Filter</span>
+                </div>
+                <div id="upperSectionGrid" class="grid grid-cols-5 gap-1.5"></div>
+                <label class="mt-2.5 flex items-center justify-center gap-2 text-xs text-slate-600 cursor-pointer">
+                  <input id="upperRow1OnlyToggle" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Enforce front row tickets only (<strong>Row 1</strong>)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+            <strong>Note on live scraping:</strong> Ticket marketplaces block direct background scraping from browser apps. Use the <strong>Marketplace Runner</strong> on the right to open each verified event link, check off each site, and log any prices you spot—or click <strong>Copy Live Check Prompt</strong> to run an instant search in Gemini.
+          </div>
+        </section>
+
+        <!-- Log a Ticket Listing Form -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Log Observed Ticket</h2>
+          <p class="text-xs text-slate-500 mb-4">Record a price you spotted on any site to test it against your alert rules and save it in this browser.</p>
+          <form id="logForm" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="logSite" class="block text-xs font-semibold text-slate-600 mb-1">Platform</label>
+                <select id="logSite" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red">
+                  <option value="Ticketmaster">Ticketmaster</option>
+                  <option value="Vivid Seats">Vivid Seats</option>
+                  <option value="SeatGeek">SeatGeek</option>
+                  <option value="StubHub">StubHub</option>
+                  <option value="TickPick">TickPick</option>
+                  <option value="Gametime">Gametime</option>
+                  <option value="Official / Other">Official / Other</option>
+                </select>
+              </div>
+              <div>
+                <label for="logSection" class="block text-xs font-semibold text-slate-600 mb-1">Section (200s / 300s)</label>
+                <select id="logSection" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red">
+                  <optgroup label="200-Level Club (West / UH)">
+                    <option value="233">233 (50-yd Line)</option>
+                    <option value="234">234 (50-yd Line)</option>
+                    <option value="235" selected>235 (50-yd Line)</option>
+                    <option value="232">232 (West Club)</option>
+                    <option value="236">236 (West Club)</option>
+                    <option value="231">231 (West Club)</option>
+                    <option value="237">237 (West Club)</option>
+                    <option value="230">230 (West Club)</option>
+                    <option value="238">238 (West Club)</option>
+                    <option value="229">229 (West Club)</option>
+                    <option value="239">239 (West Club)</option>
+                  </optgroup>
+                  <optgroup label="300-Level Upper (West / UH · Row 1)">
+                    <option value="337">337 (50-yd Line · Row 1)</option>
+                    <option value="336">336 (Midfield · Row 1)</option>
+                    <option value="338">338 (Midfield · Row 1)</option>
+                    <option value="335">335 (Upper West)</option>
+                    <option value="339">339 (Upper West)</option>
+                  </optgroup>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="logRow" class="block text-xs font-semibold text-slate-600 mb-1">Row</label>
+                <input id="logRow" type="text" placeholder="e.g. 5" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red" />
+              </div>
+              <div>
+                <label for="logQty" class="block text-xs font-semibold text-slate-600 mb-1">Qty</label>
+                <input id="logQty" type="number" min="1" max="20" placeholder="2" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red" />
+              </div>
+              <div>
+                <label for="logPrice" class="block text-xs font-semibold text-slate-600 mb-1">Price ($/ea) *</label>
+                <input id="logPrice" type="number" min="1" step="0.01" required placeholder="169.00" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="logFees" class="block text-xs font-semibold text-slate-600 mb-1">Fee Status</label>
+                <select id="logFees" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red">
+                  <option value="Fees incl.">Fees incl.</option>
+                  <option value="Fees incl. (pre-tax)">Fees incl. (pre-tax)</option>
+                  <option value="Before fees">Before fees</option>
+                  <option value="No hidden fees">No hidden fees</option>
+                </select>
+              </div>
+              <div>
+                <label for="logNote" class="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+                <input id="logNote" type="text" placeholder="Resale / aisle / etc." class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-uh-red/30 focus:border-uh-red" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+              Add Listing &amp; Evaluate Alert
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Column: Marketplace Runner + Observed Listings Table -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Marketplace Runner Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Marketplace Runner (6 Reputable Sites)</h2>
+              <p class="text-xs text-slate-500">Launch each direct 2026 Alamo Bowl event page and check it off as you review live seats.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="clearChecksBtn" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-800">Reset checks</button>
+            </div>
+          </div>
+
+          <div class="w-full bg-slate-100 rounded-full h-2 mb-4 overflow-hidden">
+            <div id="runProgressBar" class="bg-uh-red h-2 rounded-full transition-all duration-300" style="width: 50%"></div>
+          </div>
+
+          <div id="marketplacesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- Listings Table Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Price Log &amp; Alert Results</h2>
+              <p class="text-xs text-slate-500">Pre-loaded with the verified Dec 22, 2026 snapshot plus any entries you log.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">Export CSV</button>
+              <button id="resetDataBtn" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">Reset Baseline</button>
+            </div>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="px-5 pt-3 pb-2 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/60">
+            <button type="button" data-filter="all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">All Logged</button>
+            <button type="button" data-filter="target" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Selected Sections</button>
+            <button type="button" data-filter="matches" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Matches Only</button>
+            <span id="tableCountBadge" class="ml-auto text-xs font-medium text-slate-500 tabular-nums"></span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50 border-b border-slate-200">
+                  <th class="py-2.5 px-4">Site</th>
+                  <th class="py-2.5 px-3">Sec / Row</th>
+                  <th class="py-2.5 px-3">Qty</th>
+                  <th class="py-2.5 px-3 text-right">Price</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="listingsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="emptyListingsState" class="hidden py-10 px-6 text-center text-sm text-slate-500">
+            No logged tickets match the current filter. Try switching to <strong>All Logged</strong> or adjusting your price/section criteria.
+          </div>
+        </section>
+
+        <!-- Prompt Preview Modal/Drawer (Inline Collapsible) -->
+        <section class="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="text-sm font-bold text-white">Generated On-Demand Check Prompt</h3>
+            <button id="copyPromptBtn2" type="button" class="text-xs font-semibold px-3 py-1 rounded-lg bg-uh-red hover:bg-uh-dark text-white transition">Copy</button>
+          </div>
+          <p id="promptPreview" class="text-xs font-mono text-slate-300 leading-relaxed whitespace-pre-wrap bg-slate-950/60 rounded-xl p-3 border border-slate-800"></p>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Run Check Session Modal -->
+  <div id="runModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Start Manual Check Session</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Checks are logged in real time as you review each site below.</p>
+        </div>
+        <button id="closeRunModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-sm space-y-1">
+        <div><strong>Price ceiling:</strong> strictly under <span id="modalPrice" class="font-bold text-uh-red"></span> / ticket</div>
+        <div><strong>Sections:</strong> <span id="modalSections" class="font-semibold"></span> (West / Houston sideline)</div>
+        <div><strong>Min quantity:</strong> <span id="modalQty" class="font-semibold"></span></div>
+      </div>
+      <div id="modalSiteLinks" class="grid grid-cols-2 gap-2"></div>
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+        <button id="modalMarkAllBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Stamp Run Complete</button>
+        <button id="modalDoneBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'alamo_bowl_watcher_v1';
+      const ALL_WEST_CLUB = ['229','230','231','232','233','234','235','236','237','238','239'];
+      const UPPER_WEST_MID = ['335','336','337','338','339'];
+      const KICKOFF_ISO = '2026-12-29T20:00:00-06:00';
+
+      const MARKETPLACES = [
+        {
+          id: 'ticketmaster',
+          name: 'Ticketmaster',
+          feeNote: 'All-in incl. fees (pre-tax)',
+          url: 'https://www.ticketmaster.com/2026-valero-alamo-bowl-houston-cougars-san-antonio-texas-12-29-2026/event/3A0064FF7FC254CE',
+          initialChecked: true,
+          statusHint: 'Verified Dec 22 · Sec 235 $267.75'
+        },
+        {
+          id: 'vividseats',
+          name: 'Vivid Seats',
+          feeNote: 'All-in prices (fees incl.)',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          initialChecked: true,
+          statusHint: 'Verified Dec 22 · Sec 235 $331'
+        },
+        {
+          id: 'seatgeek',
+          name: 'SeatGeek',
+          feeNote: 'Incl. fees shown on listing',
+          url: 'https://seatgeek.com/alamo-bowl-tickets/ncaa-football/2026-12-29-8-pm/18283710',
+          initialChecked: true,
+          statusHint: 'Verified Dec 22 · No <$175 in 233–235'
+        },
+        {
+          id: 'stubhub',
+          name: 'StubHub',
+          feeNote: 'Filter w/ fees included',
+          url: 'https://www.stubhub.com/co/alamo-bowl-san-antonio-tickets-12-29-2026/event/160817709/',
+          initialChecked: false,
+          statusHint: 'Needs manual live map check'
+        },
+        {
+          id: 'tickpick',
+          name: 'TickPick',
+          feeNote: 'No service fees',
+          url: 'https://www.tickpick.com/buy-alamo-bowl-houston-cougars-vs-oregon-ducks-tickets-alamodome-12-29-26-8pm/8026538/',
+          initialChecked: false,
+          statusHint: 'Needs manual live map check'
+        },
+        {
+          id: 'gametime',
+          name: 'Gametime',
+          feeNote: 'All-in pricing toggle',
+          url: 'https://gametime.co/football/alamo-bowl-houston-vs-oregon-tickets/12-29-2026-san-antonio-tx-alamodome/events/69e171f3a0f4f7d9f5dbdd22',
+          initialChecked: false,
+          statusHint: 'Needs manual live map check'
+        }
+      ];
+
+      const BASELINE_LISTINGS = [
+        {
+          id: 'b-tm-1',
+          site: 'Ticketmaster',
+          section: '235',
+          row: '5',
+          qty: 4,
+          price: 267.75,
+          fees: 'Fees incl. (pre-tax)',
+          note: 'Verified Resale · Seats 1–4',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.ticketmaster.com/2026-valero-alamo-bowl-houston-cougars-san-antonio-texas-12-29-2026/event/3A0064FF7FC254CE',
+          baseline: true
+        },
+        {
+          id: 'b-tm-2',
+          site: 'Ticketmaster',
+          section: '235',
+          row: '6',
+          qty: 4,
+          price: 354.00,
+          fees: 'Fees incl. (pre-tax)',
+          note: 'Standard Game Ticket',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.ticketmaster.com/2026-valero-alamo-bowl-houston-cougars-san-antonio-texas-12-29-2026/event/3A0064FF7FC254CE',
+          baseline: true
+        },
+        {
+          id: 'b-vs-1',
+          site: 'Vivid Seats',
+          section: '235',
+          row: '6',
+          qty: 2,
+          price: 331.00,
+          fees: 'Fees incl.',
+          note: 'Lowest Sec 235 on Vivid Seats',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          baseline: true
+        },
+        {
+          id: 'b-vs-2',
+          site: 'Vivid Seats',
+          section: '235',
+          row: '5',
+          qty: 4,
+          price: 335.00,
+          fees: 'Fees incl.',
+          note: 'Club Level West Sideline',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          baseline: true
+        },
+        {
+          id: 'b-vs-3',
+          site: 'Vivid Seats',
+          section: '235',
+          row: '6',
+          qty: 4,
+          price: 463.00,
+          fees: 'Fees incl.',
+          note: 'Club Level West Sideline',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          baseline: true
+        },
+        {
+          id: 'b-vs-4',
+          site: 'Vivid Seats',
+          section: '235',
+          row: '5',
+          qty: 3,
+          price: 471.00,
+          fees: 'Fees incl.',
+          note: 'Club Level West Sideline',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          baseline: true
+        },
+        {
+          id: 'b-vs-adj',
+          site: 'Vivid Seats',
+          section: '231',
+          row: '6',
+          qty: 2,
+          price: 172.00,
+          fees: 'Fees incl.',
+          note: 'Adjacent West Club (outside 233–235)',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://www.vividseats.com/alamo-bowl-tickets-alamodome-12-30-2026--sports-ncaa-football/production/6912157',
+          baseline: true
+        },
+        {
+          id: 'b-sg-adj',
+          site: 'SeatGeek',
+          section: '238',
+          row: '—',
+          qty: null,
+          price: 150.00,
+          fees: 'Fees incl.',
+          note: 'Adjacent West Club ($150–$159 range)',
+          date: '2026-12-22 09:04 AM',
+          url: 'https://seatgeek.com/alamo-bowl-tickets/ncaa-football/2026-12-29-8-pm/18283710',
+          baseline: true
+        }
+      ];
+
+      function defaultState() {
+        const checked = {};
+        MARKETPLACES.forEach(m => { checked[m.id] = m.initialChecked; });
+        return {
+          maxPrice: 175,
+          minQty: 0,
+          sections: ['233', '234', '235'],
+          includeUpper: true,
+          upperSections: ['336', '337', '338'],
+          upperRow1Only: true,
+          filter: 'all',
+          lastRun: 'Dec 22, 9:04 AM',
+          checkedSites: checked,
+          listings: BASELINE_LISTINGS.map(l => ({ ...l }))
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return defaultState();
+          const parsed = JSON.parse(raw);
+          return Object.assign(defaultState(), parsed);
+        } catch (e) {
+          return defaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage unavailable in restricted browser context
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden', 'opacity-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0');
+          setTimeout(() => el.classList.add('hidden'), 200);
+        }, 2800);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (e) {
+          showToast('Copy failed — please copy manually.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fmtMoney(num) {
+        const n = Number(num);
+        if (!isFinite(n)) return '—';
+        return '$' + n.toFixed(n % 1 === 0 ? 0 : 2);
+      }
+
+      function isUpperSection(sec) {
+        return String(sec).startsWith('3');
+      }
+
+      function isRowOne(row) {
+        return String(row == null ? '' : row).trim() === '1';
+      }
+
+      function isTargetSection(sec) {
+        const s = String(sec);
+        if (state.sections.includes(s)) return true;
+        if (state.includeUpper && state.upperSections.includes(s)) return true;
+        return false;
+      }
+
+      function formatActiveTargetsShort() {
+        const parts = [];
+        if (state.sections.length) parts.push(`200s: ${state.sections.slice().sort().join(', ')}`);
+        if (state.includeUpper && state.upperSections.length) {
+          parts.push(`300s: ${state.upperSections.slice().sort().join(', ')}${state.upperRow1Only ? ' (Row 1 only)' : ''}`);
+        }
+        return parts.length ? parts.join(' · ') : 'None';
+      }
+
+      function isMatch(item) {
+        const sec = String(item.section);
+        if (!isTargetSection(sec)) return false;
+        if (isUpperSection(sec) && state.upperRow1Only && !isRowOne(item.row)) return false;
+        if (!(Number(item.price) < Number(state.maxPrice))) return false;
+        if (state.minQty > 0) {
+          if (item.qty == null) return false;
+          if (Number(item.qty) < Number(state.minQty)) return false;
+        }
+        return true;
+      }
+
+      function buildLivePrompt() {
+        const secs = state.sections.length ? state.sections.slice().sort().join(', ') : '233, 234, 235';
+        const upperPart = (state.includeUpper && state.upperSections.length)
+          ? ` OR Upper Level (300 section) West / Houston sideline midfield Sections ${state.upperSections.slice().sort().join(', ')}${state.upperRow1Only ? ' (front row ONLY — Row 1)' : ''}`
+          : '';
+        const qtyStr = state.minQty > 0 ? `with at least ${state.minQty} ticket(s) together` : 'any quantity';
+        return `Check live ticket prices right now for the 2026 Valero Alamo Bowl (#18 Houston Cougars vs. #17 Oregon Ducks, Tue Dec 29, 2026 at 8:00 PM CT at the Alamodome in San Antonio, TX) across Ticketmaster, Vivid Seats, SeatGeek, StubHub, TickPick, and Gametime. Filter strictly to Club Level (200 section) on the West / Houston Cougars sideline: Sections ${secs}${upperPart}, priced under $${state.maxPrice} per ticket (${qtyStr}). Show me a concise table with platform, section/row, quantity, price per ticket (fee status), and direct links.`;
+      }
+
+      function updateCountdown() {
+        const target = new Date(KICKOFF_ISO).getTime();
+        const now = Date.now();
+        const diff = target - now;
+        const el = document.getElementById('countdownText');
+        if (diff <= 0) {
+          el.textContent = 'Game started / completed';
+          return;
+        }
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hrs = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        el.textContent = `${days}d ${hrs}h to kickoff`;
+      }
+
+      function formatNow() {
+        const d = new Date();
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' +
+               d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      }
+
+      function renderSectionGrid() {
+        const container = document.getElementById('sectionGrid');
+        container.innerHTML = ALL_WEST_CLUB.map(sec => {
+          const active = state.sections.includes(sec);
+          const isMid = ['233','234','235'].includes(sec);
+          const classes = active
+            ? 'bg-uh-red text-white border-uh-dark shadow-sm ring-1 ring-uh-red/30'
+            : (isMid
+                ? 'bg-white text-slate-700 border-uh-red/40 hover:bg-uh-tint'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100');
+          return `<button type="button" data-sec="${sec}" class="sec-btn rounded-md border py-2 px-0.5 text-[11px] font-bold tabular-nums text-center ${classes}" title="Section ${sec}${isMid ? ' (50-yd line)' : ''}">${sec}</button>`;
+        }).join('');
+
+        container.querySelectorAll('button[data-sec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sec = btn.getAttribute('data-sec');
+            if (state.sections.includes(sec)) {
+              if (state.sections.length === 1) {
+                showToast('Keep at least one section selected.');
+                return;
+              }
+              state.sections = state.sections.filter(s => s !== sec);
+            } else {
+              state.sections.push(sec);
+              state.sections.sort();
+            }
+            saveState();
+            renderAll();
+          });
+        });
+
+        document.getElementById('selectedSecCount').textContent = `${state.sections.length} selected`;
+      }
+
+      function renderUpperSectionGrid() {
+        const includeToggle = document.getElementById('includeUpperToggle');
+        const row1Toggle = document.getElementById('upperRow1OnlyToggle');
+        const wrap = document.getElementById('upperControlsWrap');
+        const grid = document.getElementById('upperSectionGrid');
+
+        includeToggle.checked = !!state.includeUpper;
+        row1Toggle.checked = !!state.upperRow1Only;
+        wrap.classList.toggle('opacity-50', !state.includeUpper);
+
+        grid.innerHTML = UPPER_WEST_MID.map(sec => {
+          const active = state.upperSections.includes(sec);
+          const isExact50 = sec === '337';
+          const classes = active && state.includeUpper
+            ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm ring-1 ring-indigo-500/30'
+            : (isExact50
+                ? 'bg-white text-indigo-700 border-indigo-300 hover:bg-indigo-50'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100');
+          return `<button type="button" data-upper-sec="${sec}" class="sec-btn rounded-md border py-2 px-1 text-xs font-bold tabular-nums text-center ${classes}" title="Section ${sec}${isExact50 ? ' (50-yard line)' : ''}">${sec}${isExact50 ? '★' : ''}</button>`;
+        }).join('');
+
+        grid.querySelectorAll('button[data-upper-sec]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const sec = btn.getAttribute('data-upper-sec');
+            if (!state.includeUpper) state.includeUpper = true;
+            if (state.upperSections.includes(sec)) {
+              state.upperSections = state.upperSections.filter(s => s !== sec);
+            } else {
+              state.upperSections.push(sec);
+              state.upperSections.sort();
+            }
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function renderQtyButtons() {
+        document.querySelectorAll('.qty-btn').forEach(btn => {
+          const q = Number(btn.getAttribute('data-qty'));
+          const active = q === state.minQty;
+          btn.className = 'qty-btn py-2 rounded-lg text-xs font-semibold border transition ' +
+            (active
+              ? 'bg-slate-900 text-white border-slate-900'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50');
+        });
+      }
+
+      function renderMarketplaces() {
+        const container = document.getElementById('marketplacesList');
+        const checkedCount = MARKETPLACES.filter(m => state.checkedSites[m.id]).length;
+        const pct = Math.round((checkedCount / MARKETPLACES.length) * 100);
+        document.getElementById('runProgressBar').style.width = `${pct}%`;
+        document.getElementById('kpiSitesDone').textContent = `${checkedCount} / ${MARKETPLACES.length} sites checked`;
+
+        container.innerHTML = MARKETPLACES.map(m => {
+          const isChecked = !!state.checkedSites[m.id];
+          return `
+            <div class="rounded-xl border ${isChecked ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} p-3.5 flex flex-col justify-between gap-3 transition">
+              <div class="flex items-start justify-between gap-2">
+                <label class="flex items-start gap-2.5 cursor-pointer">
+                  <input type="checkbox" data-site-check="${m.id}" ${isChecked ? 'checked' : ''} class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                  <div>
+                    <div class="text-sm font-bold text-slate-900">${escapeHtml(m.name)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(m.feeNote)}</div>
+                  </div>
+                </label>
+                ${isChecked ? '<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Done</span>' : '<span class="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Pending</span>'}
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-slate-500 truncate">${escapeHtml(m.statusHint)}</span>
+                <a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" data-open-site="${m.id}" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-uh-red text-white text-xs font-semibold transition">
+                  Open
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5v14a2 2 0 002 2h10"/></svg>
+                </a>
+              </div>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('input[data-site-check]').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const id = cb.getAttribute('data-site-check');
+            state.checkedSites[id] = cb.checked;
+            state.lastRun = formatNow();
+            saveState();
+            renderMarketplaces();
+            document.getElementById('kpiLastRun').textContent = state.lastRun;
+          });
+        });
+
+        container.querySelectorAll('a[data-open-site]').forEach(link => {
+          link.addEventListener('click', () => {
+            const id = link.getAttribute('data-open-site');
+            state.checkedSites[id] = true;
+            state.lastRun = formatNow();
+            saveState();
+            setTimeout(() => {
+              renderMarketplaces();
+              document.getElementById('kpiLastRun').textContent = state.lastRun;
+            }, 150);
+          });
+        });
+      }
+
+      function renderAlertAndKpis() {
+        const matches = state.listings.filter(isMatch).sort((a, b) => a.price - b.price);
+        const targetItems = state.listings.filter(l => isTargetSection(l.section)).sort((a, b) => a.price - b.price);
+
+        document.getElementById('kpiCap').textContent = `< $${state.maxPrice}`;
+        document.getElementById('kpiMatches').textContent = String(matches.length);
+        document.getElementById('kpiMatchSub').textContent = (state.minQty > 0 ? `${state.minQty}+ qty · ` : '') + formatActiveTargetsShort();
+        document.getElementById('kpiLastRun').textContent = state.lastRun;
+
+        const lowestTarget = targetItems[0];
+        if (lowestTarget) {
+          document.getElementById('kpiLowestTarget').textContent = fmtMoney(lowestTarget.price);
+          document.getElementById('kpiLowestTargetSub').textContent = `Sec ${lowestTarget.section} · ${lowestTarget.site}`;
+        } else {
+          document.getElementById('kpiLowestTarget').textContent = '—';
+          document.getElementById('kpiLowestTargetSub').textContent = 'No logged seats in range';
+        }
+
+        const banner = document.getElementById('alertBanner');
+        if (matches.length > 0) {
+          const best = matches[0];
+          const gap = state.maxPrice - best.price;
+          banner.className = 'rounded-2xl border border-emerald-300 bg-emerald-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3';
+          banner.innerHTML = `
+            <div class="flex items-start gap-3">
+              <div class="shrink-0 w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">✓</div>
+              <div>
+                <div class="text-sm font-extrabold text-emerald-950">${matches.length} Alert ${matches.length === 1 ? 'Match' : 'Matches'} Under $${state.maxPrice}!</div>
+                <p class="text-xs sm:text-sm text-emerald-800 mt-0.5">
+                  Lowest: <strong>${escapeHtml(best.site)} · Sec ${escapeHtml(best.section)}${best.row && best.row !== '—' ? ', Row ' + escapeHtml(best.row) : ''}</strong> at <strong>${fmtMoney(best.price)}/ea</strong> (${fmtMoney(gap)} below your cap).
+                </p>
+              </div>
+            </div>
+            ${best.url ? `<a href="${escapeHtml(best.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center justify-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">View on ${escapeHtml(best.site)}</a>` : ''}
+          `;
+        } else {
+          const diffStr = lowestTarget ? `Lowest logged in your target sections is <strong>${fmtMoney(lowestTarget.price)}/ea</strong> (${fmtMoney(lowestTarget.price - state.maxPrice)} over cap) on ${escapeHtml(lowestTarget.site)} Sec ${escapeHtml(lowestTarget.section)}.` : 'No tickets logged yet for your selected sections.';
+          banner.className = 'rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm';
+          banner.innerHTML = `
+            <div class="flex items-start gap-3">
+              <div class="shrink-0 w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">●</div>
+              <div>
+                <div class="text-sm font-bold text-slate-900">No matches under $${state.maxPrice} (${escapeHtml(formatActiveTargetsShort())}) yet</div>
+                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">${diffStr}</p>
+              </div>
+            </div>
+            <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">Condition Not Met</span>
+          `;
+        }
+      }
+
+      function renderTable() {
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+          const active = tab.getAttribute('data-filter') === state.filter;
+          tab.className = 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+            (active
+              ? 'bg-slate-900 text-white'
+              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100');
+        });
+
+        let rows = state.listings.slice();
+        if (state.filter === 'target') rows = rows.filter(l => isTargetSection(l.section));
+        if (state.filter === 'matches') rows = rows.filter(isMatch);
+        rows.sort((a, b) => Number(a.price) - Number(b.price));
+
+        document.getElementById('tableCountBadge').textContent = `${rows.length} listing${rows.length === 1 ? '' : 's'}`;
+
+        const tbody = document.getElementById('listingsBody');
+        const empty = document.getElementById('emptyListingsState');
+        if (rows.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        tbody.innerHTML = rows.map(item => {
+          const matched = isMatch(item);
+          const inSec = isTargetSection(item.section);
+          let badge = '';
+          const upperBlockedByRow = inSec && isUpperSection(item.section) && state.upperRow1Only && !isRowOne(item.row);
+          if (matched) {
+            badge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">MATCH</span>';
+          } else if (upperBlockedByRow) {
+            badge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">Not Row 1</span>';
+          } else if (inSec) {
+            badge = `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">+${fmtMoney(item.price - state.maxPrice)}</span>`;
+          } else {
+            badge = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">Adjacent</span>';
+          }
+
+          return `
+            <tr class="${matched ? 'bg-emerald-50/40' : 'hover:bg-slate-50'} transition">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${escapeHtml(item.site)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(item.note || item.date || '')}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="font-bold text-slate-900">Sec ${escapeHtml(item.section)}</span>
+                <div class="text-[11px] text-slate-500">Row ${escapeHtml(item.row || '—')}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap text-slate-700 tabular-nums">${item.qty != null ? escapeHtml(item.qty) : '—'}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="font-extrabold ${matched ? 'text-emerald-700' : 'text-slate-900'} tabular-nums">${fmtMoney(item.price)}</div>
+                <div class="text-[10px] text-slate-500">${escapeHtml(item.fees || '')}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">${badge}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-uh-red hover:underline">Buy</a>` : ''}
+                  ${!item.baseline ? `<button type="button" data-delete-id="${escapeHtml(item.id)}" class="text-xs font-semibold text-slate-400 hover:text-red-600 px-1" title="Remove">✕</button>` : ''}
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('button[data-delete-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-id');
+            state.listings = state.listings.filter(l => l.id !== id);
+            saveState();
+            renderAll();
+            showToast('Removed listing.');
+          });
+        });
+      }
+
+      function renderPrompt() {
+        document.getElementById('promptPreview').textContent = buildLivePrompt();
+      }
+
+      function renderAll() {
+        document.getElementById('maxPriceInput').value = state.maxPrice;
+        document.getElementById('maxPriceSlider').value = Math.min(600, Math.max(50, state.maxPrice));
+        renderSectionGrid();
+        renderUpperSectionGrid();
+        renderQtyButtons();
+        renderMarketplaces();
+        renderAlertAndKpis();
+        renderTable();
+        renderPrompt();
+      }
+
+      // Wire controls
+      document.getElementById('maxPriceInput').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (isFinite(val) && val > 0) {
+          state.maxPrice = val;
+          document.getElementById('maxPriceSlider').value = Math.min(600, Math.max(50, val));
+          saveState();
+          renderAlertAndKpis();
+          renderTable();
+          renderPrompt();
+        }
+      });
+
+      document.getElementById('maxPriceSlider').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        state.maxPrice = val;
+        document.getElementById('maxPriceInput').value = val;
+        saveState();
+        renderAlertAndKpis();
+        renderTable();
+        renderPrompt();
+      });
+
+      document.querySelectorAll('.qty-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.minQty = Number(btn.getAttribute('data-qty'));
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-preset');
+          if (p === 'midfield') state.sections = ['233','234','235'];
+          if (p === 'extended') state.sections = ['231','232','233','234','235','236','237'];
+          if (p === 'allwest') state.sections = ALL_WEST_CLUB.slice();
+          saveState();
+          renderAll();
+          showToast(`Watching ${state.sections.length} West Club sections.`);
+        });
+      });
+
+      document.getElementById('includeUpperToggle').addEventListener('change', (e) => {
+        state.includeUpper = e.target.checked;
+        saveState();
+        renderAll();
+        showToast(state.includeUpper ? '300-level midfield watch enabled.' : '300-level watch paused.');
+      });
+
+      document.getElementById('upperRow1OnlyToggle').addEventListener('change', (e) => {
+        state.upperRow1Only = e.target.checked;
+        saveState();
+        renderAll();
+        showToast(state.upperRow1Only ? 'Enforcing Row 1 only for 300-level sections.' : 'Allowing all rows in 300-level sections.');
+      });
+
+      document.querySelectorAll('.upper-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-upper-preset');
+          state.includeUpper = true;
+          if (p === 'exact337') state.upperSections = ['337'];
+          if (p === 'mid300') state.upperSections = ['336','337','338'];
+          if (p === 'wide300') state.upperSections = UPPER_WEST_MID.slice();
+          saveState();
+          renderAll();
+          showToast(`300-level target: Sec ${state.upperSections.join(', ')}${state.upperRow1Only ? ' (Row 1 only)' : ''}.`);
+        });
+      });
+
+      document.getElementById('resetCriteriaBtn').addEventListener('click', () => {
+        state.maxPrice = 175;
+        state.minQty = 0;
+        state.sections = ['233','234','235'];
+        state.includeUpper = true;
+        state.upperSections = ['336','337','338'];
+        state.upperRow1Only = true;
+        saveState();
+        renderAll();
+        showToast('Reset: <$175 · 200s (233–235) & 300s (336–338, Row 1).');
+      });
+
+      document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.filter = tab.getAttribute('data-filter');
+          saveState();
+          renderTable();
+        });
+      });
+
+      document.getElementById('logForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const priceVal = parseFloat(document.getElementById('logPrice').value);
+        if (!isFinite(priceVal) || priceVal <= 0) {
+          showToast('Enter a valid price per ticket.');
+          return;
+        }
+        const site = document.getElementById('logSite').value;
+        const section = document.getElementById('logSection').value;
+        const row = document.getElementById('logRow').value.trim() || '—';
+        const qtyRaw = document.getElementById('logQty').value.trim();
+        const qty = qtyRaw ? parseInt(qtyRaw, 10) : null;
+        const fees = document.getElementById('logFees').value;
+        const note = document.getElementById('logNote').value.trim();
+        const mp = MARKETPLACES.find(m => m.name === site);
+
+        const newItem = {
+          id: 'u-' + Date.now(),
+          site,
+          section,
+          row,
+          qty: isFinite(qty) && qty > 0 ? qty : null,
+          price: priceVal,
+          fees,
+          note: note || 'Manual check entry',
+          date: formatNow(),
+          url: mp ? mp.url : '',
+          baseline: false
+        };
+        state.listings.push(newItem);
+        state.lastRun = formatNow();
+        saveState();
+        renderAll();
+        e.target.reset();
+        document.getElementById('logSection').value = section;
+        document.getElementById('logSite').value = site;
+
+        if (isMatch(newItem)) {
+          showToast(`ALERT MATCH! ${site} Sec ${section} at ${fmtMoney(priceVal)}/ea.`);
+        } else {
+          showToast(`Logged ${site} Sec ${section} at ${fmtMoney(priceVal)}/ea.`);
+        }
+      });
+
+      document.getElementById('clearChecksBtn').addEventListener('click', () => {
+        MARKETPLACES.forEach(m => { state.checkedSites[m.id] = false; });
+        saveState();
+        renderMarketplaces();
+        showToast('Site checklist cleared for a fresh run.');
+      });
+
+      document.getElementById('logSection').addEventListener('change', (e) => {
+        const rowInput = document.getElementById('logRow');
+        if (isUpperSection(e.target.value) && state.upperRow1Only && !rowInput.value.trim()) {
+          rowInput.placeholder = '1 (required for 300s match)';
+        } else {
+          rowInput.placeholder = 'e.g. 5';
+        }
+      });
+
+      document.getElementById('resetDataBtn').addEventListener('click', () => {
+        state.listings = BASELINE_LISTINGS.map(l => ({ ...l }));
+        saveState();
+        renderAll();
+        showToast('Restored verified Dec 22 baseline listings.');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const header = ['Platform','Section','Row','Quantity','Price_Per_Ticket','Fees','Notes','Matches_Criteria'];
+        const lines = [header.join(',')];
+        state.listings.forEach(item => {
+          const vals = [
+            item.site,
+            item.section,
+            item.row || '',
+            item.qty != null ? item.qty : '',
+            item.price,
+            item.fees || '',
+            (item.note || '').replace(/,/g, ';'),
+            isMatch(item) ? 'YES' : 'NO'
+          ];
+          lines.push(vals.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        });
+        const csv = lines.join('\n');
+        try {
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'alamo_bowl_ticket_log.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Exported CSV log.');
+        } catch (e) {
+          copyText(csv, 'CSV copied to clipboard!');
+        }
+      });
+
+      document.getElementById('copyPromptBtn').addEventListener('click', () => {
+        copyText(buildLivePrompt(), 'Live check prompt copied! Paste into Gemini anytime.');
+      });
+      document.getElementById('copyPromptBtn2').addEventListener('click', () => {
+        copyText(buildLivePrompt(), 'Live check prompt copied!');
+      });
+
+      // Run Session Modal
+      const runModal = document.getElementById('runModal');
+      function openRunModal() {
+        document.getElementById('modalPrice').textContent = '$' + state.maxPrice;
+        document.getElementById('modalSections').textContent = formatActiveTargetsShort();
+        document.getElementById('modalQty').textContent = state.minQty > 0 ? `${state.minQty}+ together` : 'Any quantity';
+        document.getElementById('modalSiteLinks').innerHTML = MARKETPLACES.map(m =>
+          `<a href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer" data-modal-site="${m.id}" class="flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-200 hover:border-uh-red hover:bg-uh-tint text-sm font-semibold text-slate-800 transition">
+            <span>${escapeHtml(m.name)}</span>
+            <span class="text-xs text-slate-400">↗</span>
+          </a>`
+        ).join('');
+        document.querySelectorAll('#modalSiteLinks a').forEach(a => {
+          a.addEventListener('click', () => {
+            const id = a.getAttribute('data-modal-site');
+            state.checkedSites[id] = true;
+            state.lastRun = formatNow();
+            saveState();
+            renderMarketplaces();
+            document.getElementById('kpiLastRun').textContent = state.lastRun;
+          });
+        });
+        runModal.classList.remove('hidden');
+        runModal.classList.add('flex');
+      }
+      function closeRunModal() {
+        runModal.classList.add('hidden');
+        runModal.classList.remove('flex');
+      }
+
+      document.getElementById('runCheckBtn').addEventListener('click', openRunModal);
+      document.getElementById('closeRunModalBtn').addEventListener('click', closeRunModal);
+      document.getElementById('modalDoneBtn').addEventListener('click', closeRunModal);
+      document.getElementById('modalMarkAllBtn').addEventListener('click', () => {
+        MARKETPLACES.forEach(m => { state.checkedSites[m.id] = true; });
+        state.lastRun = formatNow();
+        saveState();
+        renderMarketplaces();
+        document.getElementById('kpiLastRun').textContent = state.lastRun;
+        closeRunModal();
+        showToast('Marked all 6 marketplaces checked for this run.');
+      });
+      runModal.addEventListener('click', (e) => {
+        if (e.target === runModal) closeRunModal();
+      });
+
+      // Init
+      updateCountdown();
+      renderAll();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
